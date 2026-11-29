@@ -107,7 +107,7 @@ describe('AI model catalog helpers', () => {
         expect(evaluation.inputPriceMultiplier).toBe(0.5);
         expect(evaluation.cachedInputPriceMultiplier).toBe(0.25);
         expect(evaluation.outputPriceMultiplier).toBe(0.416666666667);
-        expect(getPreferredAiModelId({ provider: 'openai', profile: 'balanced' })).toBe('gpt-6-sol');
+        expect(getPreferredAiModelId({ provider: 'openai', profile: 'balanced' })).toBe('gpt-6.2-sol');
     });
 
     it('keeps GPT-6 Rosalind limits unknown and declines estimates without a published pricing threshold', () => {
@@ -186,8 +186,8 @@ describe('AI model catalog helpers', () => {
     });
 
     it('resolves preferred model ids and uses snapshot ids when requested', () => {
-        expect(getPreferredAiModelId({ provider: 'openai', profile: 'reasoning' })).toBe('gpt-6-sol');
-        expect(getPreferredAiModelId({ provider: 'openai', profile: 'balanced' })).toBe('gpt-6-sol');
+        expect(getPreferredAiModelId({ provider: 'openai', profile: 'reasoning' })).toBe('gpt-6.2-sol');
+        expect(getPreferredAiModelId({ provider: 'openai', profile: 'balanced' })).toBe('gpt-6.2-sol');
         expect(getPreferredAiModelId({ provider: 'anthropic', profile: 'reasoning' })).toBe('claude-opus-5-5');
         expect(getPreferredAiModelId({ provider: 'anthropic', profile: 'balanced' })).toBe('claude-sonnet-5-5');
         expect(getPreferredAiModelId({ provider: 'anthropic', profile: 'fast', preferSnapshot: true })).toBe('claude-haiku-5-5');
@@ -199,10 +199,10 @@ describe('AI model catalog helpers', () => {
         const anthropicReasoningProfile = getPreferredAiModelProfileConfig({ provider: 'anthropic', profile: 'reasoning' });
         const anthropicBalancedProfile = getPreferredAiModelProfileConfig({ provider: 'anthropic', profile: 'balanced' });
 
-        expect(openAiReasoningProfile?.modelKey).toBe('openai:gpt-6-sol');
+        expect(openAiReasoningProfile?.modelKey).toBe('openai:gpt-6.2-sol');
         expect(openAiReasoningProfile?.inferenceProfileKey).toBe('reasoning_high');
-        expect(openAiReasoningProfile?.model?.modelId).toBe('gpt-6-sol');
-        expect(openAiBalancedProfile?.modelKey).toBe('openai:gpt-6-sol');
+        expect(openAiReasoningProfile?.model?.modelId).toBe('gpt-6.2-sol');
+        expect(openAiBalancedProfile?.modelKey).toBe('openai:gpt-6.2-sol');
         expect(openAiBalancedProfile?.inferenceProfileKey).toBe('reasoning_medium');
         expect(anthropicReasoningProfile?.modelKey).toBe('anthropic:claude-opus-5-5');
         expect(anthropicReasoningProfile?.model?.modelId).toBe('claude-opus-5-5');
@@ -292,16 +292,16 @@ describe('AI model catalog helpers', () => {
         expect(getAiModelById('gpt-5.6-terra')?.pricing.cacheWriteUsdPerMillionTokens).toBe(2.5);
         expect(getAiModelById('gpt-5.4')?.pricing.cacheWriteUsdPerMillionTokens).toBeUndefined();
 
-        const defaultSolCandidate = evaluateAiModelProfileCostPolicy({
+        const defaultSol = evaluateAiModelProfileCostPolicy({
             provider: 'openai',
-            profile: 'balanced',
-            candidateModelKey: 'openai:gpt-6-sol'
+            profile: 'balanced'
         });
 
-        expect(defaultSolCandidate.isWithinPolicy).toBe(true);
-        expect(defaultSolCandidate.inputPriceMultiplier).toBe(1);
-        expect(defaultSolCandidate.cachedInputPriceMultiplier).toBe(1);
-        expect(defaultSolCandidate.outputPriceMultiplier).toBe(0.833333333333);
+        expect(defaultSol.modelKey).toBe('openai:gpt-6.2-sol');
+        expect(defaultSol.isWithinPolicy).toBe(true);
+        expect(defaultSol.inputPriceMultiplier).toBe(1);
+        expect(defaultSol.cachedInputPriceMultiplier).toBe(0.5);
+        expect(defaultSol.outputPriceMultiplier).toBe(0.833333333333);
 
         const unapprovedSolPromotion = evaluateAiModelProfileCostPolicy({
             provider: 'openai',

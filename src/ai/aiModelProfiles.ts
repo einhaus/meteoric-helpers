@@ -48,11 +48,11 @@ export const AI_PROVIDER_MODEL_PROFILE_DEFAULTS: Readonly<Record<AiProvider, AiP
             inferenceProfileKey: 'reasoning_medium'
         },
         reasoning: {
-            modelKey: 'openai:gpt-6-sol',
+            modelKey: 'openai:gpt-6.2-sol',
             inferenceProfileKey: 'reasoning_high'
         },
         balanced: {
-            modelKey: 'openai:gpt-6-sol',
+            modelKey: 'openai:gpt-6.2-sol',
             inferenceProfileKey: 'reasoning_medium'
         },
         fast: {
@@ -68,7 +68,7 @@ export const AI_PROVIDER_MODEL_PROFILE_DEFAULTS: Readonly<Record<AiProvider, AiP
             inferenceProfileKey: 'reasoning_none'
         },
         webSearch: {
-            modelKey: 'openai:gpt-6-sol',
+            modelKey: 'openai:gpt-6.2-sol',
             inferenceProfileKey: 'reasoning_medium'
         },
         deepResearch: {
@@ -216,7 +216,7 @@ export const AI_PROVIDER_MODEL_PROFILE_COST_POLICIES: Readonly<Record<AiProvider
             maxOutputPriceMultiplier: 1.01,
             maxCacheWritePriceMultiplier: null,
             approvedHigherCostModels: [],
-            notes: 'Reasoning defaults use GPT-6 Sol within the existing GPT-5.6 Terra price ceiling; higher-cost promotions require explicit approval.'
+            notes: 'Reasoning defaults use GPT-6.2 Sol within the existing GPT-5.6 Terra price ceiling; higher-cost promotions require explicit approval.'
         }),
         balanced: createCostPolicy({
             costTier: 'standard',
@@ -306,7 +306,7 @@ export const AI_PROVIDER_MODEL_PROFILE_COST_POLICIES: Readonly<Record<AiProvider
             maxOutputPriceMultiplier: 1.01,
             maxCacheWritePriceMultiplier: null,
             approvedHigherCostModels: [],
-            notes: 'Web-search defaults use search-capable GPT-6 Sol within the existing GPT-5.6 Terra price ceiling.'
+            notes: 'Web-search defaults use search-capable GPT-6.2 Sol within the existing GPT-5.6 Terra price ceiling.'
         }),
         deepResearch: createCostPolicy({
             costTier: 'specialized',

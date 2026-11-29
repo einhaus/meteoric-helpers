@@ -39,13 +39,22 @@ describe('AI request preset helpers', () => {
         });
 
         expect(config.provider).toBe('openai');
-        expect(config.modelKey).toBe('openai:gpt-6-sol');
+        expect(config.modelKey).toBe('openai:gpt-6.2-sol');
         expect(config.inferenceProfileKey).toBe('reasoning_high');
         expect(config.reasoningEffort).toBe('high');
         expect(config.maxOutputTokens).toBe(8_000);
         expect(config.useToolCalling).toBe(true);
         expect(config.parallelToolCalls).toBe(true);
         expect(config.toolChoice).toBe('auto');
+        expect(config.warnings).toEqual([]);
+    });
+
+    it('resolves the OpenAI web search default with built-in search enabled', () => {
+        const config = resolveAiRequestConfig({ preset: 'webSearch', provider: 'openai' });
+
+        expect(config.modelKey).toBe('openai:gpt-6.2-sol');
+        expect(config.reasoningEffort).toBe('medium');
+        expect(config.useBuiltInWebSearch).toBe(true);
         expect(config.warnings).toEqual([]);
     });
 
@@ -257,7 +266,7 @@ describe('AI request preset helpers', () => {
         });
 
         expect(config.provider).toBe('openai');
-        expect(config.modelKey).toBe('openai:gpt-6-sol');
+        expect(config.modelKey).toBe('openai:gpt-6.2-sol');
         expect(config.inferenceProfileKey).toBe('reasoning_medium');
         expect(config.reasoningEffort).toBe('medium');
         expect(config.temperature).toBeNull();
@@ -271,7 +280,7 @@ describe('AI request preset helpers', () => {
             temperature: 0.35
         });
 
-        expect(config.modelKey).toBe('openai:gpt-6-sol');
+        expect(config.modelKey).toBe('openai:gpt-6.2-sol');
         expect(config.inferenceProfileKey).toBe('reasoning_medium');
         expect(config.temperature).toBeNull();
         expect(config.warnings.some((warning) => warning.includes('does not support the temperature parameter'))).toBe(true);
@@ -313,7 +322,7 @@ describe('AI request preset helpers', () => {
         });
 
         expect(config.modelProfile).toBe('balanced');
-        expect(config.modelKey).toBe('openai:gpt-6-sol');
+        expect(config.modelKey).toBe('openai:gpt-6.2-sol');
         expect(config.inferenceProfileKey).toBe('reasoning_high');
         expect(config.reasoningEffort).toBe('high');
         expect(config.overridesApplied).toContain('inferenceProfileKey');
