@@ -60,6 +60,29 @@ describe('AI model catalog helpers', () => {
         expect(estimateAiModelCostUsd({ model: 'gpt-live-1.1', inputTokens: 100, outputTokens: 1_000 })).toBeNull();
     });
 
+    it.each([
+        ['gpt-6.2-astra-healthcare', 8, 16, 40],
+        ['gpt-6.2-sol-healthcare', 2, 4, 10],
+        ['gpt-6-astra-healthcare', 10, 20, null],
+        ['gpt-6.1-sol-healthcare', 2, 4, null]
+    ] as const)('catalogs %s with published rates and no general chat routing', (modelId, input, longInput, longWrite12h) => {
+        expect(getAiModelById(modelId, 'openai')).toMatchObject({
+            status: 'specialized',
+            snapshotModelId: null,
+            contextWindowTokens: null,
+            maxOutputTokens: null,
+            capabilities: { supportsWebSearch: true, supportsReasoningEffort: null },
+            pricing: {
+                inputUsdPerMillionTokens: input,
+                longContextInputUsdPerMillionTokens: longInput,
+                longContextCacheWrite12hUsdPerMillionTokens: longWrite12h,
+                longContextThresholdInputTokens: null
+            }
+        });
+        expect(isAiAgentChatCandidate(modelId, 'openai')).toBe(false);
+        expect(estimateAiModelCostUsd({ model: modelId, inputTokens: 1_000, outputTokens: 100 })).toBeNull();
+    });
+
     it('catalogs GPT-6.2 Sol and promotes it for OpenAI creativeWritingPremium within policy', () => {
         const model = getAiModelById('gpt-6.2-sol');
         expect(model?.status).toBe('active');
@@ -117,9 +140,9 @@ describe('AI model catalog helpers', () => {
         expect(model?.contextWindowTokens).toBeNull();
         expect(model?.maxOutputTokens).toBeNull();
         expect(model?.capabilities.supportsToolCalling).toBeNull();
-        expect(model?.pricing.inputUsdPerMillionTokens).toBe(15);
-        expect(model?.pricing.outputUsdPerMillionTokens).toBe(75);
-        expect(model?.pricing.longContextInputUsdPerMillionTokens).toBe(30);
+        expect(model?.pricing.inputUsdPerMillionTokens).toBe(10);
+        expect(model?.pricing.outputUsdPerMillionTokens).toBe(50);
+        expect(model?.pricing.longContextInputUsdPerMillionTokens).toBe(20);
         expect(model?.pricing.longContextThresholdInputTokens).toBeNull();
         expect(estimateAiModelCostUsd({ model: 'gpt-6-rosalind', inputTokens: 1_000, outputTokens: 100 })).toBeNull();
         expect(estimateAiModelCostUsd({ model: 'gpt-rosalind-research', inputTokens: 1_000, outputTokens: 100 })?.totalCostUsd).toBe(
@@ -127,7 +150,7 @@ describe('AI model catalog helpers', () => {
         );
     });
 
-    it('estimates GPT-6 Cyber short-context rates and declines unpublished long-context rates', () => {
+    it('estimates GPT-6 Cyber short- and long-context rates when published', () => {
         const model = getAiModelById('gpt-6-cyber');
         expect(model?.status).toBe('specialized');
         expect(model?.snapshotModelId).toBe('gpt-6-cyber');
@@ -145,7 +168,21 @@ describe('AI model catalog helpers', () => {
                 cacheWriteMode: '12h'
             })
         ).toMatchObject({ totalCostUsd: 0.082, longContextApplied: false });
-        expect(estimateAiModelCostUsd({ model: 'gpt-6-cyber', inputTokens: 272_001, outputTokens: 100 })).toBeNull();
+        expect(
+            estimateAiModelCostUsd({ model: 'gpt-6-cyber', inputTokens: 272_000, outputTokens: 100, cacheReadInputTokens: 1_000 })
+        ).toMatchObject({ outputCostUsd: 0.015, cacheReadCostUsd: 0.004, longContextApplied: true });
+        expect(
+            estimateAiModelCostUsd({ model: 'gpt-6-cyber', inputTokens: 272_001, outputTokens: 100, cacheWriteInputTokens: 1_000 })
+        ).toBeNull();
+        expect(
+            estimateAiModelCostUsd({
+                model: 'gpt-6-cyber',
+                inputTokens: 272_001,
+                outputTokens: 100,
+                cacheWriteInputTokens: 1_000,
+                cacheWriteMode: '12h'
+            })
+        ).toBeNull();
         expect(getAiModelById('gpt-5.6-cyber')?.pricing.cacheWrite12hUsdPerMillionTokens).toBe(31.25);
     });
 
@@ -371,18 +408,18 @@ describe('AI model catalog helpers', () => {
         const defaultAnthropicModels = listAiModels({ provider: 'anthropic' });
         expect(defaultAnthropicModels.some((model) => model.modelKey === 'anthropic:claude-3-7-sonnet-20250219')).toBe(false);
 
-        for (const modelId of [
-            'claude-opus-5',
-            'claude-opus-4-8',
-            'claude-opus-4-7',
-            'claude-opus-4-6',
-            'claude-opus-4-5',
-            'claude-fable-5',
-            'claude-sonnet-4-6',
-            'claude-sonnet-4-5'
+        for (const [modelId, status] of [
+            ['claude-opus-5', 'legacy'],
+            ['claude-opus-4-8', 'legacy'],
+            ['claude-opus-4-7', 'legacy'],
+            ['claude-opus-4-6', 'legacy'],
+            ['claude-opus-4-5', 'deprecated'],
+            ['claude-fable-5', 'legacy'],
+            ['claude-sonnet-4-6', 'legacy'],
+            ['claude-sonnet-4-5', 'deprecated']
         ]) {
             const model = getAiModelById(modelId);
-            expect(model?.status).toBe(modelId === 'claude-sonnet-4-5' ? 'deprecated' : 'legacy');
+            expect(model?.status).toBe(status);
             expect(defaultAnthropicModels).not.toContain(model);
             expect<readonly unknown[]>(listAiModels({ provider: 'anthropic', includeLegacy: true })).toContain(model);
         }
@@ -603,6 +640,15 @@ describe('AI model catalog helpers', () => {
         expect(model?.pricing.inputUsdPerMillionTokens).toBe(replacement?.pricing.inputUsdPerMillionTokens);
     });
 
+    it('keeps both deprecated Opus 4.5 identifiers on Anthropic’s recommended replacement', () => {
+        for (const modelId of ['claude-opus-4-5', 'claude-opus-4-5-20251101']) {
+            expect(getAiModelById(modelId)).toMatchObject({
+                status: 'deprecated',
+                recommendedReplacementModelKey: 'anthropic:claude-opus-5-5'
+            });
+        }
+    });
+
     it('can still resolve legacy models used by current apps', () => {
         expect(getAiModelById('gpt-6-astra')?.contextWindowTokens).toBe(1_050_000);
         expect(getAiModelById('gpt-6-astra')?.capabilities.reasoningEffortLevels).toEqual(['low', 'medium', 'high', 'xhigh', 'max']);
@@ -636,7 +682,8 @@ describe('AI model catalog helpers', () => {
         expect(getAiModelById('chatgpt-4o-latest')?.modelKey).toBe('openai:chatgpt-4o-latest');
         expect(getAiModelById('chat-latest')?.modelKey).toBe('openai:chat-latest');
         expect(getAiModelById('chat-latest')?.maxOutputTokens).toBe(128_000);
-        expect(getAiModelById('chat-latest')?.recommendedReplacementModelKey).toBe('openai:gpt-6-astra');
+        expect(getAiModelById('chat-latest')?.knowledgeCutoff).toBe('2026-04-20');
+        expect(getAiModelById('chat-latest')?.recommendedReplacementModelKey).toBe('openai:gpt-6.2-astra');
         expect(getAiModelById('gpt-5.3-chat-latest')?.status).toBe('retired');
         expect(getAiModelById('gpt-5.2-chat-latest')?.status).toBe('retired');
         expect(getAiModelById('gpt-5-chat-latest')?.status).toBe('retired');

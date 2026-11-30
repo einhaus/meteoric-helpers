@@ -775,6 +775,15 @@ export function estimateAiModelCostUsd(params: {
 
     if (isLongContextApplied && !hasLongContextRates) return null;
 
+    if (isLongContextApplied && cacheWriteInputTokens > 0 && model.provider === 'openai') {
+        const longContextCacheWriteRate =
+            cacheWriteMode === '12h'
+                ? model.pricing.longContextCacheWrite12hUsdPerMillionTokens
+                : model.pricing.longContextCacheWriteUsdPerMillionTokens;
+        // An explicit null means the provider does not publish a rate for this tier.
+        if (longContextCacheWriteRate === null) return null;
+    }
+
     const inputRate = isLongContextApplied
         ? (model.pricing.longContextInputUsdPerMillionTokens ?? model.pricing.inputUsdPerMillionTokens)
         : model.pricing.inputUsdPerMillionTokens;

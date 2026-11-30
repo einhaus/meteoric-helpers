@@ -7,6 +7,7 @@ const GPT_5_6_VERIFIED_AT = '2026-11-09';
 const GPT_6_1_VERIFIED_AT = '2026-11-09';
 const GPT_6_2_VERIFIED_AT = '2026-11-23';
 const CURRENT_AUDIT_VERIFIED_AT = '2026-11-23';
+const NOVEMBER_30_VERIFIED_AT = '2026-11-30';
 
 const OPENAI_MODELS_SOURCE: AiModelSource = {
     label: 'OpenAI model docs',
@@ -36,6 +37,12 @@ const OPENAI_CHANGELOG_SOURCE: AiModelSource = {
     label: 'OpenAI API changelog',
     url: 'https://developers.openai.com/api/docs/changelog',
     verifiedAt: VERIFIED_AT
+};
+
+const OPENAI_HEALTHCARE_PRICING_SOURCE: AiModelSource = {
+    label: 'OpenAI Healthcare model configuration pricing',
+    url: 'https://developers.openai.com/api/docs/pricing#healthcare-model-configurations',
+    verifiedAt: NOVEMBER_30_VERIFIED_AT
 };
 
 const OPENAI_LATEST_MODEL_GUIDE_SOURCE: AiModelSource = {
@@ -83,7 +90,7 @@ const ANTHROPIC_PRICING_SOURCE: AiModelSource = {
 const ANTHROPIC_MODEL_DEPRECATIONS_SOURCE: AiModelSource = {
     label: 'Anthropic model deprecations',
     url: 'https://platform.claude.com/docs/en/about-claude/model-deprecations',
-    verifiedAt: CURRENT_AUDIT_VERIFIED_AT
+    verifiedAt: NOVEMBER_30_VERIFIED_AT
 };
 
 const ANTHROPIC_MODEL_IDS_SOURCE: AiModelSource = {
@@ -197,6 +204,67 @@ const OPENAI_GPT_5_1_PARAMETER_POLICIES: AiModelParameterPolicies = {
 const createPricing = (pricing: AiModelPricing): AiModelPricing => pricing;
 
 const createCapabilities = (capabilities: AiModelCapabilities): AiModelCapabilities => capabilities;
+
+const createOpenAiHealthcareModel = (params: {
+    modelId: string;
+    displayName: string;
+    shortContext: Readonly<{ input: number; cacheRead: number; output: number; cacheWrite30m?: number; cacheWrite12h?: number }>;
+    longContext: Readonly<{ input: number; cacheRead: number; output: number; cacheWrite30m?: number; cacheWrite12h?: number }>;
+}): AiModelCatalogEntry<'openai'> => ({
+    modelKey: `openai:${params.modelId}`,
+    provider: 'openai',
+    modelId: params.modelId,
+    snapshotModelId: null,
+    aliases: [],
+    displayName: params.displayName,
+    family: 'gpt-healthcare',
+    description: 'Specialized Responses API model configuration for clinical questions, with web search over a dedicated medical index.',
+    status: 'specialized',
+    recommendedReplacementModelKey: null,
+    inputModalities: ['text'],
+    outputModalities: ['text'],
+    capabilities: createCapabilities({
+        supportsTextInput: true,
+        supportsTextOutput: true,
+        supportsImageInput: null,
+        supportsAudioInput: null,
+        supportsAudioOutput: null,
+        supportsVision: null,
+        supportsStreaming: null,
+        supportsToolCalling: null,
+        supportsStructuredOutputs: null,
+        supportsPromptCaching: true,
+        supportsWebSearch: true,
+        supportsFileSearch: null,
+        supportsComputerUse: null,
+        supportsMcp: null,
+        supportsReasoningEffort: null,
+        reasoningEffortLevels: [],
+        supportsExtendedThinking: null,
+        supportsAdaptiveThinking: null
+    }),
+    contextWindowTokens: null,
+    maxOutputTokens: null,
+    knowledgeCutoff: null,
+    pricing: createPricing({
+        inputUsdPerMillionTokens: params.shortContext.input,
+        cachedInputUsdPerMillionTokens: params.shortContext.cacheRead,
+        outputUsdPerMillionTokens: params.shortContext.output,
+        cacheWriteUsdPerMillionTokens: params.shortContext.cacheWrite30m ?? null,
+        cacheWrite12hUsdPerMillionTokens: params.shortContext.cacheWrite12h ?? null,
+        cacheWrite5mUsdPerMillionTokens: null,
+        cacheWrite1hUsdPerMillionTokens: null,
+        longContextThresholdInputTokens: null,
+        longContextInputUsdPerMillionTokens: params.longContext.input,
+        longContextCachedInputUsdPerMillionTokens: params.longContext.cacheRead,
+        longContextOutputUsdPerMillionTokens: params.longContext.output,
+        longContextCacheWriteUsdPerMillionTokens: params.longContext.cacheWrite30m ?? null,
+        longContextCacheWrite12hUsdPerMillionTokens: params.longContext.cacheWrite12h ?? null,
+        notes: 'Published promotional rates are available at least through December 31, 2026. OpenAI has not documented a Healthcare-specific threshold for its short- and long-context rates.'
+    }),
+    sources: [OPENAI_HEALTHCARE_PRICING_SOURCE, { ...OPENAI_CHANGELOG_SOURCE, verifiedAt: NOVEMBER_30_VERIFIED_AT }],
+    tags: ['specialized', 'healthcare']
+});
 
 const createOpenAiModelSource = (modelId: string, verifiedAt = VERIFIED_AT): AiModelSource => ({
     label: `OpenAI model doc: ${modelId}`,
@@ -983,12 +1051,19 @@ export const AI_MODEL_CATALOG: readonly AiModelCatalogEntry[] = [
             cacheWrite5mUsdPerMillionTokens: null,
             cacheWrite1hUsdPerMillionTokens: null,
             longContextThresholdInputTokens: 272_000,
-            longContextInputUsdPerMillionTokens: null,
-            longContextCachedInputUsdPerMillionTokens: null,
-            longContextOutputUsdPerMillionTokens: null,
-            notes: 'OpenAI publishes only short-context rates for this model. The estimator uses the general 272K short-context boundary and declines long-context estimates.'
+            longContextInputUsdPerMillionTokens: 40,
+            longContextCachedInputUsdPerMillionTokens: 4,
+            longContextOutputUsdPerMillionTokens: 150,
+            longContextCacheWriteUsdPerMillionTokens: null,
+            longContextCacheWrite12hUsdPerMillionTokens: null,
+            notes: 'OpenAI publishes long-context token and cache-read rates above 272K input tokens. Long-context cache-write rates are unpublished.'
         }),
-        sources: [createOpenAiModelSource('gpt-6-cyber'), OPENAI_PRICING_SOURCE, OPENAI_DAYBREAK_SOURCE, OPENAI_CHANGELOG_SOURCE],
+        sources: [
+            createOpenAiModelSource('gpt-6-cyber', NOVEMBER_30_VERIFIED_AT),
+            { ...OPENAI_PRICING_SOURCE, verifiedAt: NOVEMBER_30_VERIFIED_AT },
+            OPENAI_DAYBREAK_SOURCE,
+            OPENAI_CHANGELOG_SOURCE
+        ],
         tags: ['specialized', 'reasoning', 'cybersecurity', 'restricted-access', 'agent']
     },
     {
@@ -1210,6 +1285,30 @@ export const AI_MODEL_CATALOG: readonly AiModelCatalogEntry[] = [
         sources: [createOpenAiModelSource('gpt-daybreak-red-latest'), createOpenAiModelSource('gpt-5.6-cyber'), OPENAI_CYBER_SAFETY_SOURCE],
         tags: ['deprecated', 'cybersecurity', 'restricted-access', 'compatibility']
     },
+    createOpenAiHealthcareModel({
+        modelId: 'gpt-6.2-astra-healthcare',
+        displayName: 'GPT-6.2 Astra Healthcare',
+        shortContext: { input: 8, cacheRead: 0.4, output: 40, cacheWrite30m: 10, cacheWrite12h: 20 },
+        longContext: { input: 16, cacheRead: 0.8, output: 60, cacheWrite30m: 20, cacheWrite12h: 40 }
+    }),
+    createOpenAiHealthcareModel({
+        modelId: 'gpt-6.2-sol-healthcare',
+        displayName: 'GPT-6.2 Sol Healthcare',
+        shortContext: { input: 2, cacheRead: 0.1, output: 10, cacheWrite30m: 2.5, cacheWrite12h: 5 },
+        longContext: { input: 4, cacheRead: 0.2, output: 15, cacheWrite30m: 5, cacheWrite12h: 10 }
+    }),
+    createOpenAiHealthcareModel({
+        modelId: 'gpt-6-astra-healthcare',
+        displayName: 'GPT-6 Astra Healthcare',
+        shortContext: { input: 10, cacheRead: 1, output: 50 },
+        longContext: { input: 20, cacheRead: 2, output: 75 }
+    }),
+    createOpenAiHealthcareModel({
+        modelId: 'gpt-6.1-sol-healthcare',
+        displayName: 'GPT-6.1 Sol Healthcare',
+        shortContext: { input: 2, cacheRead: 0.1, output: 10 },
+        longContext: { input: 4, cacheRead: 0.2, output: 15 }
+    }),
     {
         modelKey: 'openai:gpt-6-rosalind',
         provider: 'openai',
@@ -1247,22 +1346,25 @@ export const AI_MODEL_CATALOG: readonly AiModelCatalogEntry[] = [
         maxOutputTokens: null,
         knowledgeCutoff: null,
         pricing: createPricing({
-            inputUsdPerMillionTokens: 15,
-            cachedInputUsdPerMillionTokens: 1.5,
-            outputUsdPerMillionTokens: 75,
-            cacheWriteUsdPerMillionTokens: 18.75,
-            cacheWrite12hUsdPerMillionTokens: 37.5,
+            inputUsdPerMillionTokens: 10,
+            cachedInputUsdPerMillionTokens: 1,
+            outputUsdPerMillionTokens: 50,
+            cacheWriteUsdPerMillionTokens: 12.5,
+            cacheWrite12hUsdPerMillionTokens: 25,
             cacheWrite5mUsdPerMillionTokens: null,
             cacheWrite1hUsdPerMillionTokens: null,
             longContextThresholdInputTokens: null,
-            longContextInputUsdPerMillionTokens: 30,
-            longContextCachedInputUsdPerMillionTokens: 3,
-            longContextCacheWriteUsdPerMillionTokens: 37.5,
-            longContextCacheWrite12hUsdPerMillionTokens: 75,
-            longContextOutputUsdPerMillionTokens: 112.5,
+            longContextInputUsdPerMillionTokens: 20,
+            longContextCachedInputUsdPerMillionTokens: 2,
+            longContextCacheWriteUsdPerMillionTokens: 25,
+            longContextCacheWrite12hUsdPerMillionTokens: 50,
+            longContextOutputUsdPerMillionTokens: 75,
             notes: 'Official pricing lists short- and long-context rates but no threshold. Cost estimates remain unavailable until the threshold is documented. Limits, snapshots, and feature support are not published on a per-model page. Access requires approval for internal life-sciences research.'
         }),
-        sources: [OPENAI_PRICING_SOURCE, OPENAI_CHANGELOG_SOURCE],
+        sources: [
+            { ...OPENAI_PRICING_SOURCE, url: `${OPENAI_PRICING_SOURCE.url}#life-sciences-models`, verifiedAt: NOVEMBER_30_VERIFIED_AT },
+            OPENAI_CHANGELOG_SOURCE
+        ],
         tags: ['specialized', 'reasoning', 'research', 'life-sciences', 'restricted-access']
     },
     {
@@ -1839,9 +1941,9 @@ export const AI_MODEL_CATALOG: readonly AiModelCatalogEntry[] = [
         displayName: 'Chat Latest',
         family: 'chat-latest',
         description:
-            'Latest ChatGPT Instant model alias for ChatGPT-style integrations; OpenAI recommends GPT-6 Astra for production API use.',
+            'Latest ChatGPT Instant model alias for ChatGPT-style integrations; OpenAI recommends GPT-6.2 Astra for production API use.',
         status: 'active',
-        recommendedReplacementModelKey: 'openai:gpt-6-astra',
+        recommendedReplacementModelKey: 'openai:gpt-6.2-astra',
         inputModalities: ['text', 'image'],
         outputModalities: ['text'],
         capabilities: createCapabilities({
@@ -1866,7 +1968,7 @@ export const AI_MODEL_CATALOG: readonly AiModelCatalogEntry[] = [
         }),
         contextWindowTokens: 400_000,
         maxOutputTokens: 128_000,
-        knowledgeCutoff: '2025-08-31',
+        knowledgeCutoff: '2026-04-20',
         pricing: createPricing({
             inputUsdPerMillionTokens: 5,
             cachedInputUsdPerMillionTokens: 0.5,
@@ -1877,10 +1979,11 @@ export const AI_MODEL_CATALOG: readonly AiModelCatalogEntry[] = [
             longContextInputUsdPerMillionTokens: null,
             longContextCachedInputUsdPerMillionTokens: null,
             longContextOutputUsdPerMillionTokens: null,
-            notes: 'OpenAI recommends GPT-6 Astra for production API use when a stable model ID is preferable to the ChatGPT latest alias.'
+            notes: 'The alias has a 272,000-token maximum input. OpenAI recommends GPT-6.2 Astra for production API use.'
         }),
         sources: [
-            createOpenAiModelSource('chat-latest'),
+            createOpenAiModelSource('chat-latest', NOVEMBER_30_VERIFIED_AT),
+            { ...OPENAI_CHANGELOG_SOURCE, verifiedAt: NOVEMBER_30_VERIFIED_AT },
             OPENAI_MODELS_SOURCE,
             OPENAI_ALL_MODELS_SOURCE,
             OPENAI_PRICING_SOURCE,
@@ -4784,9 +4887,10 @@ export const AI_MODEL_CATALOG: readonly AiModelCatalogEntry[] = [
         aliases: ['claude-opus-4-5'],
         displayName: 'Claude Opus 4.5 (20251101)',
         family: 'claude-opus-4',
-        description: 'Legacy Anthropic Opus 4.5 snapshot retained for compatibility with existing Opus 4.5 deployments.',
-        status: 'legacy',
-        recommendedReplacementModelKey: 'anthropic:claude-opus-5',
+        description:
+            'Deprecated Anthropic Opus 4.5 snapshot retained for compatibility. Anthropic schedules its retirement for January 22, 2027.',
+        status: 'deprecated',
+        recommendedReplacementModelKey: 'anthropic:claude-opus-5-5',
         inputModalities: ['text', 'image'],
         outputModalities: ['text'],
         capabilities: createCapabilities({
@@ -4834,7 +4938,7 @@ export const AI_MODEL_CATALOG: readonly AiModelCatalogEntry[] = [
             ANTHROPIC_RELEASE_NOTES_SOURCE,
             ANTHROPIC_STRUCTURED_OUTPUTS_SOURCE
         ],
-        tags: ['legacy', 'reasoning', 'compatibility']
+        tags: ['deprecated', 'reasoning', 'compatibility']
     },
     {
         modelKey: 'anthropic:claude-sonnet-4-5-20250929',
